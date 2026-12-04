@@ -221,7 +221,9 @@ func edit(event: ChirpEvent) -> void:
 		_view.empty_message = "No timeline to edit: play it here, or set its sheet mode to Timeline or Parameter to lay instruments out."
 	var kind := ""
 	if event:
-		kind = ["simultaneous", "consecutive", "timeline", "parameter sheet"][event.sheet_mode]
+		kind = ChirpEvent.SheetMode.keys()[event.sheet_mode].to_lower().replace("_", " ")
+		if event.sheet_mode == ChirpEvent.SheetMode.PARAMETER:
+			kind = "parameter sheet"
 	var name := _item_label if not _item_label.is_empty() else _event_name(event)
 	_title.text = ("%s (%s)" % [name, kind] if event else name) if name else "Select an event or snapshot"
 	_add.disabled = not editable

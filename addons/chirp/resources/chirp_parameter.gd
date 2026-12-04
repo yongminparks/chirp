@@ -70,7 +70,7 @@ func label_to_value(label: String) -> float:
 
 
 ## Live value of one parameter, owned by an event instance (local) or the manager (global).
-class State:
+class ParameterState:
 	var def: ChirpParameter
 	var value := 0.0
 	var target := 0.0
@@ -88,3 +88,7 @@ class State:
 	func step(delta: float) -> void:
 		if value != target:
 			value = move_toward(value, target, def.seek_speed * delta)
+
+
+# Keep the upstream type name usable alongside projects with a State autoload.
+const State = ParameterState

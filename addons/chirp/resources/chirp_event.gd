@@ -10,6 +10,9 @@ enum SheetMode {
 	CONSECUTIVE, ## Trigger instruments one after another, in list order.
 	TIMELINE, ## Instruments sit on a timeline (their start/length); markers control the playhead.
 	PARAMETER, ## Instruments sit on sheet_parameter's axis (their start/length); each plays while the value is in its range.
+	RANDOM, ## Pick one random instrument on each start.
+	RANDOM_NO_REPEAT, ## Pick one random instrument, avoiding the previous pick when possible.
+	SHUFFLE, ## Pick each instrument once per shuffled cycle, avoiding repeats across cycles.
 }
 
 enum TimelineUnits {
@@ -43,6 +46,9 @@ enum Stealing {
 @export var instruments: Array[ChirpInstrument] = []
 @export var sheet_mode := SheetMode.SIMULTANEOUS:
 	set(value):
+		if sheet_mode != value:
+			_shuffle_instruments.clear()
+			_instrument_bag.clear()
 		sheet_mode = value
 		notify_property_list_changed()
 ## A persistent event keeps playing after its content ends, until stopped.
@@ -105,6 +111,43 @@ enum Stealing {
 @export var unit_size_3d := 10.0
 ## 0 = no limit.
 @export var max_distance_3d := 0.0
+
+
+# Like clip playlists, instrument selection is shared by all instances of the resource.
+var _last_instrument: ChirpInstrument
+var _shuffle_instruments: Array[ChirpInstrument] = []
+var _instrument_bag: Array[ChirpInstrument] = []
+
+
+func _pick_instrument() -> ChirpInstrument:
+	var choices: Array[ChirpInstrument] = []
+	for instrument in instruments:
+		if instrument and not choices.has(instrument):
+			choices.append(instrument)
+	if choices.is_empty():
+		_last_instrument = null
+		_shuffle_instruments.clear()
+		_instrument_bag.clear()
+		return null
+	match sheet_mode:
+		SheetMode.SHUFFLE:
+			if _shuffle_instruments != choices:
+				_shuffle_instruments = choices
+				_instrument_bag.clear()
+			if _instrument_bag.is_empty():
+				_instrument_bag.assign(choices)
+				_instrument_bag.shuffle()
+				if _instrument_bag.size() > 1 and _instrument_bag[-1] == _last_instrument:
+					_instrument_bag[-1] = _instrument_bag[0]
+					_instrument_bag[0] = _last_instrument
+			_last_instrument = _instrument_bag.pop_back()
+		SheetMode.RANDOM_NO_REPEAT:
+			if choices.size() > 1:
+				choices.erase(_last_instrument)
+			_last_instrument = choices.pick_random()
+		_:
+			_last_instrument = choices.pick_random()
+	return _last_instrument
 
 
 ## True when the event ends by itself: not persistent, no looping instruments, no endless

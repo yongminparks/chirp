@@ -177,7 +177,7 @@ func get_event() -> ChirpEvent:
 	return _event
 
 
-func get_state() -> State:
+func get_state() -> ChirpEventInstance.State:
 	return _state
 
 
@@ -221,6 +221,10 @@ func start() -> void:
 		ChirpEvent.SheetMode.PARAMETER:
 			_entry_done.clear()
 			_sync_sheet()
+		ChirpEvent.SheetMode.RANDOM, ChirpEvent.SheetMode.RANDOM_NO_REPEAT, ChirpEvent.SheetMode.SHUFFLE:
+			var instrument := _event._pick_instrument()
+			if instrument:
+				_schedule(instrument)
 		_:
 			for instrument in _event.instruments:
 				if instrument:

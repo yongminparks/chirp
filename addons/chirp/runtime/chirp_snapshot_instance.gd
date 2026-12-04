@@ -30,7 +30,7 @@ func get_snapshot() -> ChirpSnapshot:
 	return _snapshot
 
 
-func get_state() -> State:
+func get_state() -> ChirpSnapshotInstance.State:
 	return _state
 
 
